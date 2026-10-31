@@ -32,11 +32,11 @@ class SuraTrendController extends Controller
             ->orderByDesc('posts.upload_date')->limit(5)->get();
 
         $chart = DB::table('posts')
-            ->selectRaw("DATE_FORMAT(upload_date, '%Y-%m') as month, COUNT(*) as total")
+            ->selectRaw("strftime('%Y-%m', upload_date) as month, COUNT(*) as total")
             ->where('upload_date', '>=', now()->subMonths(5)->startOfMonth())
             ->groupBy('month')->orderBy('month')->get();
 
-        return view('suratrend.home', compact('locations', 'metrics', 'latest', 'chart'));
+        return view('home', compact('locations', 'metrics', 'latest', 'chart'));
     }
 
     public function map(Request $request)
@@ -57,7 +57,7 @@ class SuraTrendController extends Controller
 
         $locations = $query->get();
         $districts = DB::table('river_locations')->select('district')->distinct()->orderBy('district')->pluck('district');
-        return view('suratrend.map', compact('locations', 'districts'));
+        return view('map', compact('locations', 'districts'));
     }
 
     public function detail($id)
@@ -76,7 +76,7 @@ class SuraTrendController extends Controller
             ->orderByDesc('posts.upload_date')->limit(30)->get();
 
         $gallery = DB::table('river_galleries')->where('location_id', $id)->orderBy('display_order')->get();
-        return view('suratrend.detail', compact('location', 'posts', 'gallery'));
+        return view('detail', compact('location', 'posts', 'gallery'));
     }
 
     public function trends(Request $request)
@@ -86,7 +86,7 @@ class SuraTrendController extends Controller
         $query = DB::table('posts')
             ->leftJoin('river_locations', 'posts.location_id', '=', 'river_locations.id')
             ->leftJoin('sentiment_analyses', 'sentiment_analyses.post_id', '=', 'posts.id')
-            ->selectRaw("DATE_FORMAT(posts.upload_date, '%Y-%m') as month,
+            ->selectRaw("strftime('%Y-%m', posts.upload_date) as month,
                 COUNT(posts.id) as total,
                 SUM(CASE WHEN sentiment_analyses.sentiment_label = 'positive' THEN 1 ELSE 0 END) as positive,
                 SUM(CASE WHEN sentiment_analyses.sentiment_label = 'negative' THEN 1 ELSE 0 END) as negative,
@@ -94,7 +94,7 @@ class SuraTrendController extends Controller
             ->where('posts.upload_date', '>=', now()->subMonths(11)->startOfMonth());
         if ($selected) $query->where('posts.location_id', $selected);
         $trendRows = $query->groupBy('month')->orderBy('month')->get();
-        return view('suratrend.trends', compact('locations', 'selected', 'trendRows'));
+        return view('trends', compact('locations', 'selected', 'trendRows'));
     }
 
     public function documentation(Request $request)
@@ -106,6 +106,6 @@ class SuraTrendController extends Controller
                 'river_locations.city');
         if ($request->filled('location_id')) $query->where('river_galleries.location_id', $request->location_id);
         $gallery = $query->orderByDesc('river_galleries.created_at')->paginate(9)->withQueryString();
-        return view('suratrend.documentation', compact('locations', 'gallery'));
+        return view('documentation', compact('locations', 'gallery'));
     }
 }

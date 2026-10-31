@@ -1,4 +1,4 @@
-@extends('suratrend.layout')
+@extends('layout')
 @section('title', 'Perkembangan Kondisi')
 @section('content')
 <div class="page-heading"><span class="eyebrow">TREN INFORMASI</span><h1>Perkembangan Kondisi Sungai</h1><p>Lihat perubahan jumlah informasi dan hasil sentimen dari waktu ke waktu.</p></div>

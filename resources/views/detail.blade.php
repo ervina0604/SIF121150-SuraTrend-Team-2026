@@ -1,14 +1,14 @@
-@extends('suratrend.layout')
+@extends('layout')
 @section('title', 'Detail Sungai')
 @section('content')
-<a class="back-link" href="{{ route('map') }}">← Kembali ke peta</a>
+<a class="back-link" href="{{ route('map') }}">â† Kembali ke peta</a>
 <div class="detail-heading"><span class="eyebrow">DETAIL LOKASI</span><h1>{{ $location->river_name }}</h1><p>{{ $location->district }}, {{ $location->city }}</p></div>
 <div class="detail-grid">
     <section class="panel detail-photo">
         @if($location->main_image_path)
             <img src="{{ asset('storage/'.$location->main_image_path) }}" alt="Foto {{ $location->river_name }}">
         @else
-            <div class="photo-placeholder">≈<span>Dokumentasi sungai</span></div>
+            <div class="photo-placeholder">â‰ˆ<span>Dokumentasi sungai</span></div>
         @endif
         <div class="gallery-strip">@foreach($gallery as $image)<img src="{{ asset('storage/'.$image->image_path) }}" alt="{{ $image->caption }}">@endforeach</div>
     </section>

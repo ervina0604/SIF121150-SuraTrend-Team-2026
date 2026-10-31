@@ -1,4 +1,4 @@
-@extends('suratrend.layout')
+@extends('layout')
 @section('title', 'Beranda')
 @section('content')
 <section class="hero">
@@ -57,8 +57,18 @@
 @endsection
 @push('scripts')
 <script>
-const riverPoints = @json($locations->map(fn($l) => ['id'=>$l->id,'name'=>$l->river_name,'lat'=>(float)$l->latitude,'lng'=>(float)$l->longitude])->values());
-const homeMap = L.map('home-map').setView([-7.2575,112.7521], 11);
+@php
+    $riverPoints = $locations->map(function ($l) {
+        return [
+            'id' => $l->id,
+            'name' => $l->river_name,
+            'lat' => (float) $l->latitude,
+            'lng' => (float) $l->longitude,
+        ];
+    })->values();
+@endphp
+const riverPoints = {{ Illuminate\Support\Js::from($riverPoints) }};
+const homeMap = L.map('home-map').setView([-7.2575, 112.7521], 11);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'&copy; OpenStreetMap'}).addTo(homeMap);
 riverPoints.forEach(p => { if (p.lat && p.lng) L.marker([p.lat,p.lng]).addTo(homeMap).bindPopup(`<a href="/sungai/${p.id}">${p.name}</a>`); });
 const months = @json($chart->pluck('month')->values());
