@@ -14,11 +14,50 @@
     <div class="hero-photo" role="img" aria-label="Pemandangan sungai Surabaya"></div>
 </section>
 <section class="stats">
-    <article class="stat-card"><div class="stat-icon blue">⌖</div><div><span>Total Lokasi Sungai</span><strong>{{ number_format($metrics['locations']) }}</strong><small>lokasi terpantau</small></div></article>
-    <article class="stat-card"><div class="stat-icon green">▤</div><div><span>Total Data Tersedia</span><strong>{{ number_format($metrics['posts']) }}</strong><small>data informasi</small></div></article>
-    <article class="stat-card"><div class="stat-icon orange">♧</div><div><span>Lokasi Prioritas</span><strong>{{ number_format($metrics['priority']) }}</strong><small>perlu perhatian</small></div></article>
-    <article class="stat-card"><div class="stat-icon purple">▦</div><div><span>Data Terbaru</span><strong>{{ number_format($metrics['recent']) }}</strong><small>dalam 7 hari terakhir</small></div></article>
-</section>
+    <article class="stat-card">
+        <div class="stat-icon blue">
+            <i data-lucide="map-pin"></i>
+        </div>
+        <div>
+            <span>Total Lokasi Sungai</span>
+            <strong>{{ number_format($metrics['locations']) }}</strong>
+            <small>lokasi terpantau</small>
+        </div>
+    </article>
+
+    <article class="stat-card">
+        <div class="stat-icon green">
+            <i data-lucide="database"></i>
+        </div>
+        <div>
+            <span>Total Data Tersedia</span>
+            <strong>{{ number_format($metrics['posts']) }}</strong>
+            <small>data informasi</small>
+        </div>
+    </article>
+
+    <article class="stat-card">
+        <div class="stat-icon orange">
+            <i data-lucide="map-pinned"></i>
+        </div>
+        <div>
+            <span>Lokasi Prioritas</span>
+            <strong>{{ number_format($metrics['priority']) }}</strong>
+            <small>perlu perhatian</small>
+        </div>
+    </article>
+
+    <article class="stat-card">
+        <div class="stat-icon purple">
+            <i data-lucide="calendar-days"></i>
+        </div>
+        <div>
+            <span>Data Terbaru</span>
+            <strong>{{ number_format($metrics['recent']) }}</strong>
+            <small>dalam 7 hari terakhir</small>
+        </div>
+    </article>
+</section></section>
 <section class="home-grid">
     <article class="panel map-panel">
         <div class="panel-head"><h2>Peta Persebaran Kondisi Sungai</h2><a href="{{ route('map') }}">Lihat peta lengkap →</a></div>
