@@ -57,7 +57,7 @@ class SuraTrendController extends Controller
 
         // MySQL menggunakan DATE_FORMAT, bukan strftime (SQLite).
         $chart = DB::table('posts')
-            ->selectRaw("DATE_FORMAT(upload_date, '%Y-%m') as month, COUNT(*) as total")
+    ->selectRaw("strftime('%Y-%m', upload_date) as month, COUNT(*) as total")
             ->where('upload_date', '>=', now()->subMonths(5)->startOfMonth())
             ->groupBy('month')
             ->orderBy('month')
@@ -150,9 +150,9 @@ class SuraTrendController extends Controller
         $selected = $request->input('location_id');
 
         $query = DB::table('posts')
-            ->leftJoin('sentiment_analyses', 'sentiment_analyses.post_id', '=', 'posts.id')
-            ->selectRaw("
-                DATE_FORMAT(posts.upload_date, '%Y-%m') as month,
+    ->leftJoin('sentiment_analyses', 'sentiment_analyses.post_id', '=', 'posts.id')
+    ->selectRaw("
+        strftime('%Y-%m', posts.upload_date) as month,
                 COUNT(DISTINCT posts.id) as total,
                 SUM(CASE WHEN sentiment_analyses.sentiment_label = 'positive' THEN 1 ELSE 0 END) as positive,
                 SUM(CASE WHEN sentiment_analyses.sentiment_label = 'negative' THEN 1 ELSE 0 END) as negative,
