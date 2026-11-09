@@ -55,9 +55,9 @@ class SuraTrendController extends Controller
             ->limit(5)
             ->get();
 
-        // MySQL menggunakan DATE_FORMAT, bukan strftime (SQLite).
+        // SQLite: mengelompokkan jumlah posting berdasarkan bulan.
         $chart = DB::table('posts')
-    ->selectRaw("strftime('%Y-%m', upload_date) as month, COUNT(*) as total")
+            ->selectRaw("strftime('%Y-%m', upload_date) as month, COUNT(*) as total")
             ->where('upload_date', '>=', now()->subMonths(5)->startOfMonth())
             ->groupBy('month')
             ->orderBy('month')
@@ -97,7 +97,9 @@ class SuraTrendController extends Controller
             $query->where('river_locations.district', $request->input('district'));
         }
 
-        $locations = $query->orderBy('river_locations.river_name')->get();
+        $locations = $query
+            ->orderBy('river_locations.river_name')
+            ->get();
 
         $districts = DB::table('river_locations')
             ->whereNotNull('district')
@@ -149,10 +151,11 @@ class SuraTrendController extends Controller
 
         $selected = $request->input('location_id');
 
+        // SQLite: mengelompokkan data sentimen berdasarkan bulan.
         $query = DB::table('posts')
-    ->leftJoin('sentiment_analyses', 'sentiment_analyses.post_id', '=', 'posts.id')
-    ->selectRaw("
-        strftime('%Y-%m', posts.upload_date) as month,
+            ->leftJoin('sentiment_analyses', 'sentiment_analyses.post_id', '=', 'posts.id')
+            ->selectRaw("
+                strftime('%Y-%m', posts.upload_date) as month,
                 COUNT(DISTINCT posts.id) as total,
                 SUM(CASE WHEN sentiment_analyses.sentiment_label = 'positive' THEN 1 ELSE 0 END) as positive,
                 SUM(CASE WHEN sentiment_analyses.sentiment_label = 'negative' THEN 1 ELSE 0 END) as negative,
