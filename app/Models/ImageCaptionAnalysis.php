@@ -10,12 +10,13 @@ class ImageCaptionAnalysis extends Model
     protected $table = 'image_caption_analyses';
 
     protected $fillable = [
-        'post_id',
-        'image_id',
-        'relevance_score',
-        'model_name',
-        'model_version',
-        'analyzed_at',
+    'post_id',
+    'image_id',
+    'relevance_score',
+    'prediction_label',
+    'model_name',
+    'model_version',
+    'analyzed_at',
     ];
 
     protected $casts = [

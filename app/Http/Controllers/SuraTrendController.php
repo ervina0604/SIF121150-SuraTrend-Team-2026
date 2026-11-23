@@ -7,8 +7,12 @@ use Illuminate\Support\Facades\DB;
 
 class SuraTrendController extends Controller
 {
+    /**
+     * Halaman utama dashboard SuraTrend.
+     */
     public function home()
     {
+        // Mengambil 5 lokasi sungai dengan jumlah postingan terbanyak.
         $locations = DB::table('river_locations')
             ->leftJoin('posts', 'posts.location_id', '=', 'river_locations.id')
             ->select(
@@ -30,40 +34,128 @@ class SuraTrendController extends Controller
             ->limit(5)
             ->get();
 
+        // Menghitung statistik postingan yang sudah teridentifikasi sebagai
+        // postingan terkait sungai.
         $metrics = [
             'locations' => DB::table('river_locations')->count(),
-            'posts' => DB::table('posts')->count(),
+
+            'posts' => DB::table('posts')
+                ->where('is_river_related', true)
+                ->count(),
+
             'priority' => DB::table('priority_scores')
                 ->where('priority_level', 'Prioritas Tinggi')
                 ->count(),
+
             'recent' => DB::table('posts')
+                ->where('is_river_related', true)
                 ->where('upload_date', '>=', now()->subDays(7))
+                ->count(),
+
+            // Statistik hasil analisis sentimen IndoBERT.
+            'negative' => DB::table('sentiment_analyses')
+                ->join(
+                    'posts',
+                    'sentiment_analyses.post_id',
+                    '=',
+                    'posts.id'
+                )
+                ->where('posts.is_river_related', true)
+                ->where('sentiment_analyses.sentiment_label', 'negative')
+                ->count(),
+
+            'neutral' => DB::table('sentiment_analyses')
+                ->join(
+                    'posts',
+                    'sentiment_analyses.post_id',
+                    '=',
+                    'posts.id'
+                )
+                ->where('posts.is_river_related', true)
+                ->where('sentiment_analyses.sentiment_label', 'neutral')
+                ->count(),
+
+            'positive' => DB::table('sentiment_analyses')
+                ->join(
+                    'posts',
+                    'sentiment_analyses.post_id',
+                    '=',
+                    'posts.id'
+                )
+                ->where('posts.is_river_related', true)
+                ->where('sentiment_analyses.sentiment_label', 'positive')
                 ->count(),
         ];
 
+        // Mengambil 5 postingan terbaru beserta hasil analisisnya.
         $latest = DB::table('posts')
-            ->leftJoin('river_locations', 'posts.location_id', '=', 'river_locations.id')
-            ->leftJoin('priority_scores', 'priority_scores.post_id', '=', 'posts.id')
+            ->leftJoin(
+                'river_locations',
+                'posts.location_id',
+                '=',
+                'river_locations.id'
+            )
+            ->leftJoin(
+                'priority_scores',
+                'priority_scores.post_id',
+                '=',
+                'posts.id'
+            )
+            ->leftJoin(
+                'sentiment_analyses',
+                'sentiment_analyses.post_id',
+                '=',
+                'posts.id'
+            )
+            ->where('posts.is_river_related', true)
             ->select(
                 'posts.*',
                 'river_locations.river_name',
                 'river_locations.district',
                 'priority_scores.priority_level',
-                'priority_scores.priority_value'
+                'priority_scores.priority_value',
+                'sentiment_analyses.sentiment_label',
+                'sentiment_analyses.sentiment_score'
             )
             ->orderByDesc('posts.upload_date')
             ->limit(5)
             ->get();
 
-        // SQLite: mengelompokkan jumlah posting berdasarkan bulan.
+        // Grafik jumlah postingan terkait sungai berdasarkan tahun.
+        // Menggunakan strftime karena database yang digunakan adalah SQLite.
         $chart = DB::table('posts')
-            ->selectRaw("strftime('%Y-%m', upload_date) as month, COUNT(*) as total")
-            ->where('upload_date', '>=', now()->subMonths(5)->startOfMonth())
-            ->groupBy('month')
-            ->orderBy('month')
+            ->where('is_river_related', true)
+            ->selectRaw("
+                strftime('%Y', upload_date) as year,
+                COUNT(*) as total
+            ")
+            ->groupBy('year')
+            ->orderBy('year')
             ->get();
 
-        return view('home', compact('locations', 'metrics', 'latest', 'chart'));
+        // Data grafik distribusi sentimen IndoBERT.
+        $sentimentChart = DB::table('sentiment_analyses')
+            ->join(
+                'posts',
+                'sentiment_analyses.post_id',
+                '=',
+                'posts.id'
+            )
+            ->where('posts.is_river_related', true)
+            ->select(
+                'sentiment_analyses.sentiment_label',
+                DB::raw('COUNT(*) as total')
+            )
+            ->groupBy('sentiment_analyses.sentiment_label')
+            ->get();
+
+        return view('home', compact(
+            'locations',
+            'metrics',
+            'latest',
+            'chart',
+            'sentimentChart'
+        ));
     }
 
     public function map(Request $request)
@@ -120,9 +212,24 @@ class SuraTrendController extends Controller
         abort_if(!$location, 404);
 
         $posts = DB::table('posts')
-            ->leftJoin('sentiment_analyses', 'sentiment_analyses.post_id', '=', 'posts.id')
-            ->leftJoin('image_caption_analyses', 'image_caption_analyses.post_id', '=', 'posts.id')
-            ->leftJoin('priority_scores', 'priority_scores.post_id', '=', 'posts.id')
+            ->leftJoin(
+                'sentiment_analyses',
+                'sentiment_analyses.post_id',
+                '=',
+                'posts.id'
+            )
+            ->leftJoin(
+                'image_caption_analyses',
+                'image_caption_analyses.post_id',
+                '=',
+                'posts.id'
+            )
+            ->leftJoin(
+                'priority_scores',
+                'priority_scores.post_id',
+                '=',
+                'posts.id'
+            )
             ->where('posts.location_id', $id)
             ->select(
                 'posts.*',
@@ -151,17 +258,42 @@ class SuraTrendController extends Controller
 
         $selected = $request->input('location_id');
 
-        // SQLite: mengelompokkan data sentimen berdasarkan bulan.
+        // Mengelompokkan data sentimen berdasarkan bulan.
         $query = DB::table('posts')
-            ->leftJoin('sentiment_analyses', 'sentiment_analyses.post_id', '=', 'posts.id')
+            ->leftJoin(
+                'sentiment_analyses',
+                'sentiment_analyses.post_id',
+                '=',
+                'posts.id'
+            )
             ->selectRaw("
                 strftime('%Y-%m', posts.upload_date) as month,
                 COUNT(DISTINCT posts.id) as total,
-                SUM(CASE WHEN sentiment_analyses.sentiment_label = 'positive' THEN 1 ELSE 0 END) as positive,
-                SUM(CASE WHEN sentiment_analyses.sentiment_label = 'negative' THEN 1 ELSE 0 END) as negative,
-                SUM(CASE WHEN sentiment_analyses.sentiment_label = 'neutral' THEN 1 ELSE 0 END) as neutral
+                SUM(
+                    CASE
+                        WHEN sentiment_analyses.sentiment_label = 'positive'
+                        THEN 1 ELSE 0
+                    END
+                ) as positive,
+                SUM(
+                    CASE
+                        WHEN sentiment_analyses.sentiment_label = 'negative'
+                        THEN 1 ELSE 0
+                    END
+                ) as negative,
+                SUM(
+                    CASE
+                        WHEN sentiment_analyses.sentiment_label = 'neutral'
+                        THEN 1 ELSE 0
+                    END
+                ) as neutral
             ")
-            ->where('posts.upload_date', '>=', now()->subMonths(11)->startOfMonth());
+            ->where('posts.is_river_related', true)
+            ->where(
+                'posts.upload_date',
+                '>=',
+                now()->subMonths(11)->startOfMonth()
+            );
 
         if ($selected) {
             $query->where('posts.location_id', $selected);
@@ -172,7 +304,10 @@ class SuraTrendController extends Controller
             ->orderBy('month')
             ->get();
 
-        return view('trends', compact('locations', 'selected', 'trendRows'));
+        return view(
+            'trends',
+            compact('locations', 'selected', 'trendRows')
+        );
     }
 
     public function documentation(Request $request)
@@ -196,7 +331,10 @@ class SuraTrendController extends Controller
             );
 
         if ($request->filled('location_id')) {
-            $query->where('river_galleries.location_id', $request->input('location_id'));
+            $query->where(
+                'river_galleries.location_id',
+                $request->input('location_id')
+            );
         }
 
         $gallery = $query
@@ -204,6 +342,9 @@ class SuraTrendController extends Controller
             ->paginate(9)
             ->withQueryString();
 
-        return view('documentation', compact('locations', 'gallery'));
+        return view(
+            'documentation',
+            compact('locations', 'gallery')
+        );
     }
 }

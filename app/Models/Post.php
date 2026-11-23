@@ -25,10 +25,10 @@ class Post extends Model
     ];
 
     protected $casts = [
-        'upload_date' => 'datetime',
-        'is_river_related' => 'boolean',
-        'likes_count' => 'integer',
-        'comments_count' => 'integer',
+    'upload_date' => 'datetime',
+    'is_river_related' => 'boolean',
+    'likes_count' => 'integer',
+    'comments_count' => 'integer',
     ];
 
     public function riverLocation(): BelongsTo

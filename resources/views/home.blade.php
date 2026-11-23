@@ -38,7 +38,7 @@
 </section>
 
 
-{{-- STATISTIK --}}
+{{-- STATISTIK UTAMA --}}
 <section class="stats">
 
     <article class="stat-card">
@@ -59,9 +59,9 @@
         </div>
 
         <div>
-            <span>Total Data Tersedia</span>
+            <span>Total Data Teridentifikasi</span>
             <strong>{{ number_format($metrics['posts']) }}</strong>
-            <small>data informasi</small>
+            <small>data terkait sungai</small>
         </div>
     </article>
 
@@ -92,6 +92,48 @@
 </section>
 
 
+{{-- STATISTIK SENTIMEN INDOBERT --}}
+<section class="stats">
+
+    <article class="stat-card">
+        <div class="stat-icon" style="background:#fee2e2;color:#dc2626;">
+            <i data-lucide="frown"></i>
+        </div>
+
+        <div>
+            <span>Sentimen Negatif</span>
+            <strong>{{ number_format($metrics['negative']) }}</strong>
+            <small>hasil analisis IndoBERT</small>
+        </div>
+    </article>
+
+    <article class="stat-card">
+        <div class="stat-icon" style="background:#fef3c7;color:#d97706;">
+            <i data-lucide="meh"></i>
+        </div>
+
+        <div>
+            <span>Sentimen Netral</span>
+            <strong>{{ number_format($metrics['neutral']) }}</strong>
+            <small>hasil analisis IndoBERT</small>
+        </div>
+    </article>
+
+    <article class="stat-card">
+        <div class="stat-icon" style="background:#dcfce7;color:#16a34a;">
+            <i data-lucide="smile"></i>
+        </div>
+
+        <div>
+            <span>Sentimen Positif</span>
+            <strong>{{ number_format($metrics['positive']) }}</strong>
+            <small>hasil analisis IndoBERT</small>
+        </div>
+    </article>
+
+</section>
+
+
 {{-- PETA, GRAFIK, DAN INFORMASI --}}
 <section class="home-grid">
 
@@ -115,15 +157,47 @@
     </article>
 
 
-    {{-- GRAFIK --}}
+    {{-- GRAFIK PERKEMBANGAN DATA --}}
     <article class="panel chart-panel">
 
         <div class="panel-head">
             <h2>Grafik Perkembangan Data</h2>
-            <span class="pill">6 bulan terakhir</span>
+            <span class="pill">Berdasarkan tahun</span>
         </div>
 
         <canvas id="home-chart" height="210"></canvas>
+
+    </article>
+
+
+    {{-- GRAFIK DISTRIBUSI SENTIMEN --}}
+    <article class="panel chart-panel">
+
+        <div class="panel-head">
+            <h2>Distribusi Sentimen IndoBERT</h2>
+            <span class="pill">224 data teridentifikasi</span>
+        </div>
+
+        <div style="height:260px;position:relative;">
+            <canvas id="sentiment-chart"></canvas>
+        </div>
+
+        <div class="legend" style="justify-content:center;margin-top:15px;">
+            <span>
+                <i class="dot red-dot"></i>
+                Negatif
+            </span>
+
+            <span>
+                <i class="dot yellow-dot"></i>
+                Netral
+            </span>
+
+            <span>
+                <i class="dot green-dot"></i>
+                Positif
+            </span>
+        </div>
 
     </article>
 
@@ -190,12 +264,39 @@
                     <small>
                         {{ $post->district ?? 'Surabaya' }}
                         ·
-                        {{ \Carbon\Carbon::parse($post->upload_date)->format('d M Y') }}
+                        {{ $post->upload_date
+                            ? \Carbon\Carbon::parse($post->upload_date)->format('d M Y')
+                            : '-' }}
                     </small>
 
                     <small>
                         {{ \Illuminate\Support\Str::limit($post->caption, 72) }}
                     </small>
+
+                    {{-- LABEL SENTIMEN --}}
+                    @if($post->sentiment_label)
+                        <small style="margin-top:5px;">
+                            Sentimen:
+
+                            <strong style="
+                                color:
+                                {{ $post->sentiment_label === 'positive'
+                                    ? '#16a34a'
+                                    : ($post->sentiment_label === 'negative'
+                                        ? '#dc2626'
+                                        : '#d97706') }};
+                            ">
+                                {{ ucfirst($post->sentiment_label) }}
+                            </strong>
+
+                            @if($post->sentiment_score !== null)
+                                · Keyakinan:
+                                {{ number_format((float) $post->sentiment_score * 100, 1) }}%
+                            @endif
+                        </small>
+                    @else
+                        <small>Sentimen belum tersedia</small>
+                    @endif
                 </div>
 
                 <span class="tag {{ ($post->priority_level ?? '') === 'Prioritas Tinggi' ? 'tag-red' : 'tag-green' }}">
@@ -238,6 +339,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // DATA LOKASI SUNGAI
     const riverPoints = {{ Illuminate\Support\Js::from($riverPoints) }};
+
 
     // PETA BERANDA
     const mapElement = document.getElementById('home-map');
@@ -298,14 +400,14 @@ document.addEventListener('DOMContentLoaded', function () {
 
     if (chartElement && typeof Chart !== 'undefined') {
 
-        const months = {{ Illuminate\Support\Js::from($chart->pluck('month')->values()) }};
+        const years = {{ Illuminate\Support\Js::from($chart->pluck('year')->values()) }};
         const totals = {{ Illuminate\Support\Js::from($chart->pluck('total')->values()) }};
 
         new Chart(chartElement, {
             type: 'bar',
 
             data: {
-                labels: months,
+                labels: years,
 
                 datasets: [{
                     label: 'Jumlah data',
@@ -343,6 +445,90 @@ document.addEventListener('DOMContentLoaded', function () {
                         }
                     }
                 }
+            }
+        });
+
+    }
+
+
+    // GRAFIK DISTRIBUSI SENTIMEN INDOBERT
+    const sentimentElement = document.getElementById('sentiment-chart');
+
+    if (sentimentElement && typeof Chart !== 'undefined') {
+
+        const sentimentRows = {{ Illuminate\Support\Js::from($sentimentChart) }};
+
+        const sentimentLabels = ['negative', 'neutral', 'positive'];
+
+        const sentimentNames = {
+            negative: 'Negatif',
+            neutral: 'Netral',
+            positive: 'Positif'
+        };
+
+        const sentimentColors = {
+            negative: '#dc2626',
+            neutral: '#f59e0b',
+            positive: '#16a34a'
+        };
+
+        const sentimentTotals = sentimentLabels.map(function (label) {
+            const result = sentimentRows.find(function (row) {
+                return row.sentiment_label === label;
+            });
+
+            return result ? Number(result.total) : 0;
+        });
+
+        new Chart(sentimentElement, {
+            type: 'doughnut',
+
+            data: {
+                labels: sentimentLabels.map(function (label) {
+                    return sentimentNames[label];
+                }),
+
+                datasets: [{
+                    data: sentimentTotals,
+                    backgroundColor: sentimentLabels.map(function (label) {
+                        return sentimentColors[label];
+                    }),
+                    borderWidth: 2,
+                    borderColor: '#ffffff',
+                    hoverOffset: 8
+                }]
+            },
+
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+
+                    tooltip: {
+                        callbacks: {
+                            label: function (context) {
+                                const total = context.dataset.data.reduce(
+                                    (sum, value) => sum + value,
+                                    0
+                                );
+
+                                const value = context.raw;
+                                const percentage = total > 0
+                                    ? ((value / total) * 100).toFixed(1)
+                                    : 0;
+
+                                return context.label + ': ' +
+                                    value + ' data (' + percentage + '%)';
+                            }
+                        }
+                    }
+                },
+
+                cutout: '65%'
             }
         });
 
