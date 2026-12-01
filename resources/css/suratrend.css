@@ -738,7 +738,7 @@ td {
     line-height: 1.6;
 }
 
-/* DOKUMENTASI */
+/* DOKUMENTASI VISUAL */
 
 .gallery-grid {
     display: grid;
@@ -751,28 +751,45 @@ td {
     border: 1px solid var(--line);
     border-radius: 13px;
     overflow: hidden;
+    min-width: 0;
 }
 
-.gallery-card > a {
-    display: block;
-    height: 180px;
+.gallery-image {
+    width: 100%;
+    height: 190px;
+    overflow: hidden;
     background: #e4eff4;
 }
 
-.gallery-card img {
+.gallery-image-link {
+    display: block;
     width: 100%;
-    height: 180px;
-    object-fit: cover;
+    height: 100%;
 }
 
-.gallery-placeholder {
-    display: none;
-    height: 180px;
+.gallery-image img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.3s ease;
+}
+
+.gallery-image-link:hover img {
+    transform: scale(1.04);
+}
+
+.image-error {
+    width: 100%;
+    height: 100%;
+    display: flex;
     align-items: center;
     justify-content: center;
-    background: linear-gradient(135deg, #d8eff3, #a4d1d8);
-    color: #247b91;
-    font-size: 45px;
+    padding: 20px;
+    background: #f1f6fa;
+    color: var(--muted);
+    font-size: 12px;
+    text-align: center;
 }
 
 .gallery-copy {
@@ -780,7 +797,9 @@ td {
 }
 
 .gallery-copy b {
+    display: block;
     font-size: 13px;
+    color: var(--navy);
 }
 
 .gallery-copy p {
@@ -791,8 +810,23 @@ td {
 }
 
 .gallery-copy small {
+    display: block;
+    margin-top: 6px;
     font-size: 10px;
     color: var(--muted);
+    line-height: 1.6;
+}
+
+.gallery-copy a {
+    color: var(--blue);
+}
+
+.gallery-copy a:hover {
+    text-decoration: underline;
+}
+
+.gallery-detail {
+    margin-top: 8px;
 }
 
 /* PAGINATION */
@@ -848,6 +882,28 @@ td {
 .footer small {
     max-width: 420px;
     text-align: right;
+}
+
+/* UKURAN THUMBNAIL BERITA */
+
+.news-thumbnail {
+    width: 90px;
+    height: 65px;
+    object-fit: cover;
+    border-radius: 8px;
+    display: block;
+}
+
+/* LIGHTBOX */
+
+.lightbox img {
+    max-width: 85vw;
+    max-height: 80vh;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    display: block;
+    margin: auto;
 }
 
 /* TABLET */
@@ -1005,6 +1061,10 @@ td {
 
     .gallery-grid {
         grid-template-columns: 1fr;
+    }
+
+    .gallery-image {
+        height: 200px;
     }
 
     .footer {
