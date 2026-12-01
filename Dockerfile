@@ -27,7 +27,7 @@ RUN npm run build
 # ==========================================
 # TAHAP 2: BUILD APLIKASI LARAVEL
 # ==========================================
-FROM php:8.3-apache
+FROM php:8.4-apache
 
 # Install dependency sistem dan ekstensi PHP
 RUN apt-get update && apt-get install -y \
