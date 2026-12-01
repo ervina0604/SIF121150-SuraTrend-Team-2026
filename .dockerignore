@@ -1,0 +1,37 @@
+
+# Git
+.git
+.github
+
+# Environment dan file rahasia
+.env
+.env.*
+!.env.example
+
+# Dependency lokal
+node_modules
+vendor
+
+# Database lokal dan backup
+database/*.sqlite
+database/*backup*.sqlite
+
+# Cache dan log Laravel
+storage/logs/*
+storage/framework/cache/*
+storage/framework/sessions/*
+storage/framework/views/*
+
+# File pengujian
+tests
+.phpunit.cache
+
+# Dataset dan model AI lokal (tidak dibutuhkan untuk runtime Laravel)
+model/
+ai_service/
+*.ipynb
+
+# File sementara
+*.log
+.DS_Store
+Thumbs.db
