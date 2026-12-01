@@ -1,15 +1,32 @@
 
-# Tahap 1: Build frontend Laravel menggunakan Vite
+# ==========================================
+# TAHAP 1: BUILD FRONTEND LARAVEL (VITE)
+# ==========================================
 FROM node:24-alpine AS frontend
 
 WORKDIR /app
 
-COPY . .
+# Salin konfigurasi dependency
+COPY package.json package-lock.json ./
 
-RUN npm ci && npm run build
+# Samakan versi npm dengan laptop
+RUN npm install -g npm@11.6.2
+
+# Install dependency frontend
+RUN npm ci
+
+# Salin file yang dibutuhkan Vite
+COPY vite.config.js ./
+COPY resources ./resources
+COPY public ./public
+
+# Build asset frontend
+RUN npm run build
 
 
-# Tahap 2: Build aplikasi Laravel
+# ==========================================
+# TAHAP 2: BUILD APLIKASI LARAVEL
+# ==========================================
 FROM php:8.3-apache
 
 # Install dependency sistem dan ekstensi PHP
@@ -26,7 +43,7 @@ RUN apt-get update && apt-get install -y \
     libxml2-dev \
     libpq-dev \
     && docker-php-ext-configure gd --with-freetype --with-jpeg \
-    && docker-php-ext-install \
+    && docker-php-ext-install -j$(nproc) \
        pdo \
        pdo_mysql \
        pdo_pgsql \
@@ -53,30 +70,46 @@ RUN sed -ri "s!/var/www/html!${APACHE_DOCUMENT_ROOT}!g" \
 
 WORKDIR /var/www/html
 
-# Install Composer
+# Salin Composer
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
-# Salin source code Laravel
-COPY . .
-
-# Salin hasil build frontend Vite
-COPY --from=frontend /app/public/build ./public/build
+# Salin file dependency Composer
+COPY composer.json composer.lock ./
 
 # Install dependency Laravel
 RUN composer install \
     --no-dev \
     --no-interaction \
     --prefer-dist \
+    --no-scripts \
     --optimize-autoloader
 
-# Atur permission Laravel
-RUN mkdir -p storage/framework/cache \
+# Salin seluruh source code Laravel
+COPY . .
+
+# Salin hasil build frontend Vite
+COPY --from=frontend /app/public/build ./public/build
+
+# Optimasi autoload Composer
+RUN composer dump-autoload \
+    --no-dev \
+    --optimize \
+    --no-scripts
+
+# Jalankan Laravel package discovery
+RUN php artisan package:discover --ansi
+
+# Siapkan direktori Laravel
+RUN mkdir -p \
+    storage/framework/cache \
     storage/framework/sessions \
     storage/framework/views \
     storage/logs \
     bootstrap/cache \
     && chown -R www-data:www-data storage bootstrap/cache
 
+# Port Apache
 EXPOSE 80
 
+# Jalankan Apache
 CMD ["apache2-foreground"]
