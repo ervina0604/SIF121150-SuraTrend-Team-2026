@@ -9,12 +9,19 @@
 !.env.example
 
 # Dependency lokal
-node_modules
-vendor
+node_modules/
+vendor/
+
+# Gambar dan file penyimpanan yang akan menggunakan Docker Volume
+public/raw_images/
+public/storage/
 
 # Database lokal dan backup
-database/*.sqlite
+database/*.sqlite*
 database/*backup*.sqlite
+
+# File khusus deployment
+deployment/
 
 # Cache dan log Laravel
 storage/logs/*
@@ -23,10 +30,10 @@ storage/framework/sessions/*
 storage/framework/views/*
 
 # File pengujian
-tests
+tests/
 .phpunit.cache
 
-# Dataset dan model AI lokal (tidak dibutuhkan untuk runtime Laravel)
+# Dataset dan model AI lokal
 model/
 ai_service/
 *.ipynb

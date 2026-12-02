@@ -1,19 +1,55 @@
+
+# Git
+.git
+.github
+
+# Environment dan file rahasia
+.env
+.env.*
+!.env.example
+
+# Dependency lokal
+node_modules/
+vendor/
+
+# Database SQLite lokal dan backup
+database/*.sqlite*
+!database/.gitignore
+
+# File khusus deployment
+deployment/
+
+# Cache dan log Laravel
+storage/logs/*
+storage/framework/cache/*
+storage/framework/sessions/*
+storage/framework/views/*
+
+# File pengujian
+tests/
+.phpunit.cache
+
+# Dataset dan model AI lokal
+model/
+ai_service/
+*.ipynb
+
+# File sementara
 *.log
 .DS_Store
-.env
-.env.backup
-.env.production
-.phpactor.json
-.phpunit.result.cache
+Thumbs.db
+
+# Editor dan IDE
 /.codex
 /.cursor/
 /.idea
 /.nova
-/.phpunit.cache
 /.vscode
 /.zed
+/.phpactor.json
 /auth.json
-/node_modules
+
+# File Laravel dan build
 /public/build
 /public/fonts-manifest.dev.json
 /public/hot
@@ -21,10 +57,6 @@
 /public/storage
 /storage/*.key
 /storage/pail
-/vendor
-_ide_helper.php
+
 Homestead.json
 Homestead.yaml
-Thumbs.db
-
-/model/
