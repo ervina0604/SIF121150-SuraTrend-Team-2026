@@ -39,13 +39,12 @@ RUN apt-get update && apt-get install -y \
     libsqlite3-dev \
     && docker-php-ext-configure gd --with-freetype --with-jpeg \
     && docker-php-ext-install -j$(nproc) \
-       sqlite3 \
-       bcmath \
-       gd \
-       zip \
-       intl \
-       exif \
-       opcache \
+    bcmath \
+    gd \
+    zip \
+    intl \
+    exif \
+    opcache \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
