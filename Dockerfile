@@ -23,6 +23,7 @@ RUN npm run build
 # ==========================================
 FROM php:8.4-apache
 
+
 # Install dependency sistem dan ekstensi PHP
 RUN apt-get update && apt-get install -y \
     git \
@@ -35,16 +36,10 @@ RUN apt-get update && apt-get install -y \
     libicu-dev \
     libonig-dev \
     libxml2-dev \
-    libpq-dev \
     libsqlite3-dev \
     && docker-php-ext-configure gd --with-freetype --with-jpeg \
     && docker-php-ext-install -j$(nproc) \
-       pdo \
-       pdo_sqlite \
        sqlite3 \
-       pdo_mysql \
-       pdo_pgsql \
-       mbstring \
        bcmath \
        gd \
        zip \
@@ -53,6 +48,7 @@ RUN apt-get update && apt-get install -y \
        opcache \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
+
 
 
 # ==========================================
